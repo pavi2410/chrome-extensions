@@ -1,11 +1,9 @@
 # Chrome extensions
 
-This Bun workspace contains two independent [WXT](https://wxt.dev/) extensions.
-
-| Extension | What it does |
-| --- | --- |
-| [Caliper](extensions/caliper/) | Overlay grids and guides to measure elements on a page. |
-| [Clipdown](extensions/clipdown/) | Save web pages and selections as Markdown. |
+| Extension | What it does | Install |
+| --- | --- | --- |
+| <img src="extensions/caliper/assets/icon.svg" width="32" height="32" align="middle" alt=""> [Caliper](extensions/caliper/) | Overlay grids and guides to measure elements on a page. | [Chrome Web Store](https://chromewebstore.google.com/detail/jhpecihihhldiclincmmcbahifipjbac) |
+| <img src="extensions/clipdown/assets/icon.svg" width="32" height="32" align="middle" alt=""> [Clipdown](extensions/clipdown/) | Save web pages and selections as Markdown. | [Chrome Web Store](https://chromewebstore.google.com/detail/iffifmohbmackpidlnjnffennifmenkb) |
 
 ## Development
 
