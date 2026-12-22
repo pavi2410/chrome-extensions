@@ -12,7 +12,6 @@ node_modules
 stats.html
 stats-*.json
 .wxt
-web-ext.config.ts
 
 # Editor directories and files
 .vscode/*
@@ -24,3 +23,8 @@ web-ext.config.ts
 *.njsproj
 *.sln
 *.sw?
+
+.env
+.env.*
+!.env.example
+extensions/caliper/web-ext.config.ts

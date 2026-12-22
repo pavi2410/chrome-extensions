@@ -1,0 +1,10 @@
+{
+  "name": "chrome-extensions",
+  "private": true,
+  "workspaces": ["extensions/*"],
+  "scripts": {
+    "build": "bun run --workspaces build",
+    "compile": "bun run --workspaces compile",
+    "zip": "bun run --workspaces zip"
+  }
+}
