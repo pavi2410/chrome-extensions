@@ -1,8 +1,8 @@
 import { Readability } from '@mozilla/readability';
 import TurndownService from 'turndown';
-// @ts-expect-error no types for this package
-import { gfm } from 'turndown-plugin-gfm';
+import { gfm } from '@truto/turndown-plugin-gfm';
 import { fnv1a } from '../utils/hash';
+import { tableCell } from '../utils/tableCell';
 import { formatFrontMatter } from '../utils/frontmatter';
 import { settingsItem, normalizeSettings, type ClipSource } from '../utils/settings';
 
@@ -25,6 +25,7 @@ interface MarkdownCandidate {
 function buildTurndown(): TurndownService {
   const td = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' });
   td.use(gfm);
+  td.addRule('tableCell', tableCell);
   return td;
 }
 

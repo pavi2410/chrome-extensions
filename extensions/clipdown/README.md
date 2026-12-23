@@ -70,7 +70,7 @@ If none of those produce usable Markdown, Clipdown falls back to the existing ex
 - [WXT](https://wxt.dev) — browser extension framework
 - [Preact](https://preactjs.com) — through its React compatibility layer
 - [Mozilla Readability](https://github.com/mozilla/readability) — article extraction
-- [Turndown](https://github.com/mixmark-io/turndown) + [turndown-plugin-gfm](https://github.com/mixmark-io/turndown-plugin-gfm) — HTML → Markdown
+- [Turndown](https://github.com/mixmark-io/turndown) + [@truto/turndown-plugin-gfm](https://github.com/trutohq/turndown-plugin-gfm) — HTML → Markdown
 - [react-markdown](https://github.com/remarkjs/react-markdown) — Markdown preview
 - [tokenx](https://github.com/johannschopplich/tokenx) — LLM token estimation
 
