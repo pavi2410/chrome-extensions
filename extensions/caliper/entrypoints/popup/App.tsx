@@ -50,7 +50,7 @@ function App() {
         <div className="logo">
           <span className="logo-accent">C</span>ALIPER
         </div>
-        <span className="version-badge">v1.0.0</span>
+        <span className="version-badge">v{browser.runtime.getManifest().version}</span>
       </header>
 
       {/* Feature toggles */}

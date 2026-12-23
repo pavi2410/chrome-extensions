@@ -22,35 +22,29 @@ async function injectContentScript(tabId: number): Promise<boolean> {
   }
 }
 
-export async function sendToActiveTab(message: CaliperMessage): Promise<CaliperState | void> {
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id == null) return;
+async function ensureContentScript(tabId: number): Promise<boolean> {
+  if (await isContentScriptInjected(tabId)) return true;
+  if (!(await injectContentScript(tabId))) return false;
 
-  const alreadyInjected = await isContentScriptInjected(tab.id);
-  if (!alreadyInjected) {
-    const ok = await injectContentScript(tab.id);
-    if (!ok) return;
-    // Wait for React tree to mount after injection
-    await new Promise(r => setTimeout(r, 100));
+  // The message listener is only registered once the React tree has mounted
+  for (let attempt = 0; attempt < 40; attempt++) {
+    if (await isContentScriptInjected(tabId)) return true;
+    await new Promise(r => setTimeout(r, 50));
   }
-
-  try {
-    return await browser.tabs.sendMessage(tab.id, message);
-  } catch {
-    return;
-  }
+  return false;
 }
 
-export async function sendToContent(tabId: number, message: CaliperMessage): Promise<void> {
-  const alreadyInjected = await isContentScriptInjected(tabId);
-  if (!alreadyInjected) {
-    const ok = await injectContentScript(tabId);
-    if (!ok) return;
-    await new Promise(r => setTimeout(r, 100));
-  }
+export async function sendToContent(tabId: number, message: CaliperMessage): Promise<CaliperState | void> {
+  if (!(await ensureContentScript(tabId))) return;
   try {
-    await browser.tabs.sendMessage(tabId, message);
+    return await browser.tabs.sendMessage(tabId, message);
   } catch {
     // Tab may have navigated away
   }
+}
+
+export async function sendToActiveTab(message: CaliperMessage): Promise<CaliperState | void> {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id == null) return;
+  return sendToContent(tab.id, message);
 }

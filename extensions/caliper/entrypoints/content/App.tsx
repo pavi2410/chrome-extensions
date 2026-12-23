@@ -17,6 +17,11 @@ function hexToRgb(hex: string): string {
   return `${r}, ${g}, ${b}`;
 }
 
+// From the page, elementFromPoint reports the shadow host rather than elements inside it
+function isCaliperElement(el: Element): boolean {
+  return el.closest('caliper-overlay') !== null;
+}
+
 function getBreakpoint(w: number): string {
   return BREAKPOINTS.find(([, min]) => w >= min)?.[0] ?? 'xs';
 }
@@ -231,9 +236,12 @@ export default function App() {
             setGrid(nextGrid);
             setGridVisible(true);
             toast(`Preset: ${p}`);
-          } else if (p in BASELINE_PRESETS) {
-            updateStateRef({ baselineSize: BASELINE_PRESETS[p], baselineVisible: true });
-            setBaselineSize(BASELINE_PRESETS[p]);
+            break;
+          }
+          const size = BASELINE_PRESETS[p];
+          if (size !== undefined) {
+            updateStateRef({ baselineSize: size, baselineVisible: true });
+            setBaselineSize(size);
             setBaselineVisible(true);
             toast(`Baseline: ${p}`);
           }
@@ -251,8 +259,10 @@ export default function App() {
   }, [toggleGrid, toggleBaseline, toggleGuides, toggleMeasure, toggleRulers, toast, updateStateRef]);
 
   // ── Load saved guides ──────────────────────────────────
+  const guidesLoaded = useRef(false);
   useEffect(() => {
     loadGuides(hostname).then(saved => {
+      guidesLoaded.current = true;
       if (saved.length > 0) {
         setGuides(saved);
         nextGuideId.current = Math.max(...saved.map(g => g.id)) + 1;
@@ -266,15 +276,21 @@ export default function App() {
   useEffect(() => {
     guidesRef.current = guides;
     updateStateRef({ guideCount: guides.length });
-    saveGuides(hostname, guides);
+    // Saving before the load resolves would overwrite the stored guides
+    if (guidesLoaded.current) saveGuides(hostname, guides);
   }, [guides, updateStateRef]);
 
   // ── Keyboard listener ──────────────────────────────────
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).matches('input, textarea, select, [contenteditable]')) return;
+      // e.target is retargeted to the shadow host, so read the real target from the path
+      const target = e.composedPath()[0];
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input, textarea, select'))
+      ) return;
 
-      if (e.key === 'c' || e.key === 'C') {
+      if ((e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && !e.altKey) {
         if (!mainFeatureActive) return;
         setCursorCoordsVisible(prev => !prev);
       }
@@ -303,7 +319,7 @@ export default function App() {
       const target = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
       if (layer) layer.style.pointerEvents = '';
 
-      if (!target || target.closest('#caliper-root') || target.closest('[data-caliper]')) {
+      if (!target || isCaliperElement(target)) {
         if (!lockedElement) {
           setMeasureInfo(null);
           setDistanceInfo(null);
@@ -368,7 +384,7 @@ export default function App() {
       const target = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
       if (layer) layer.style.pointerEvents = '';
 
-      if (!target || target.closest('#caliper-root') || target.closest('[data-caliper]')) return;
+      if (!target || isCaliperElement(target)) return;
 
       setLockedElement(prev => {
         if (prev === target) {

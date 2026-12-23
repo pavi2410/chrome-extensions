@@ -138,6 +138,7 @@ Guides are stored in `chrome.storage.local` and keyed by hostname, so each domai
 
 - `storage` for saving guides and preferences
 - `activeTab` for popup-to-tab messaging against the current page
+- `scripting` for injecting the overlay into the current page on demand
 
 ## Notes
 
