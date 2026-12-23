@@ -12,12 +12,21 @@ const FRONT_MATTER_FIELDS: { key: keyof Settings['frontMatterFields']; label: st
   { key: 'author', label: 'Author' },
 ];
 
+// Chrome on macOS reports symbols without separators (⇧⌘M); elsewhere keys are joined with "+"
+function splitShortcut(shortcut: string): string[] {
+  return shortcut.includes('+') ? shortcut.split('+') : Array.from(shortcut);
+}
+
 function Options() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
+  const [shortcut, setShortcut] = useState('');
 
   useEffect(() => {
     settingsItem.getValue().then((stored) => setSettings(normalizeSettings(stored)));
+    browser.commands.getAll().then((commands) => {
+      setShortcut(commands.find((c) => c.name === 'clip-to-markdown')?.shortcut ?? '');
+    });
   }, []);
 
   async function save(updated: Settings) {
@@ -116,9 +125,10 @@ function Options() {
         <div className="flex items-center justify-between">
           <span className="text-[13px] text-neutral-700">Clip current page</span>
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-neutral-100 border border-neutral-200 rounded text-[11px] font-mono text-neutral-600">⌘</kbd>
-            <kbd className="px-1.5 py-0.5 bg-neutral-100 border border-neutral-200 rounded text-[11px] font-mono text-neutral-600">⇧</kbd>
-            <kbd className="px-1.5 py-0.5 bg-neutral-100 border border-neutral-200 rounded text-[11px] font-mono text-neutral-600">M</kbd>
+            {splitShortcut(shortcut).map((key) => (
+              <kbd key={key} className="px-1.5 py-0.5 bg-neutral-100 border border-neutral-200 rounded text-[11px] font-mono text-neutral-600">{key}</kbd>
+            ))}
+            {!shortcut && <span className="text-xs text-neutral-400">Not set</span>}
           </span>
         </div>
       </section>

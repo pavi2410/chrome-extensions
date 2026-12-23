@@ -23,8 +23,9 @@ export default defineBackground(() => {
   async function clipAndCopy(tabId: number, scope: 'page' | 'selection') {
     log('clipAndCopy', { tabId, scope });
     await browser.scripting.executeScript({ target: { tabId }, files: ['/content-scripts/content.js'] });
-    const response = await browser.tabs.sendMessage(tabId, { type: 'clip', scope }) as { markdown: string; title: string } | undefined;
+    const response = await browser.tabs.sendMessage(tabId, { type: 'clip', scope }) as { markdown: string; title: string; error?: undefined } | { error: string } | undefined;
     if (!response) { log('no response from content script'); return; }
+    if (response.error !== undefined) throw new Error(response.error);
     log('clip response received', { title: response.title, markdownLen: response.markdown.length });
     // Write to clipboard via a content script execution (MV3 — content script has DOM access)
     await browser.scripting.executeScript({
@@ -35,14 +36,19 @@ export default defineBackground(() => {
     log('clipboard written');
   }
 
+  function runClip(tabId: number, scope: 'page' | 'selection') {
+    // Rejects on pages the extension cannot access, such as chrome:// URLs
+    clipAndCopy(tabId, scope).catch((e: unknown) => console.warn('[Clipdown] Clip failed:', e));
+  }
+
   // Context menu click handler
   browser.contextMenus.onClicked.addListener((info, tab) => {
     if (!tab?.id) return;
     log('context menu clicked', info.menuItemId);
     if (info.menuItemId === 'clip-page') {
-      clipAndCopy(tab.id, 'page');
+      runClip(tab.id, 'page');
     } else if (info.menuItemId === 'clip-selection') {
-      clipAndCopy(tab.id, 'selection');
+      runClip(tab.id, 'selection');
     }
   });
 
@@ -52,6 +58,6 @@ export default defineBackground(() => {
     log('keyboard shortcut triggered');
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) return;
-    clipAndCopy(tab.id, 'page');
+    runClip(tab.id, 'page');
   });
 });

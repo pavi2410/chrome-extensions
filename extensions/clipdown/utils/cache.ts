@@ -49,9 +49,10 @@ export async function writeCacheEntry(cacheKey: string, entry: CacheEntry): Prom
   const entries = Object.entries(index);
   if (entries.length > 20) {
     entries.sort(([, a], [, b]) => a - b);
-    const [oldestKey] = entries[0];
-    delete index[oldestKey];
-    await storage.removeItem(cacheStorageKey(oldestKey));
+    for (const [oldKey] of entries.slice(0, entries.length - 20)) {
+      delete index[oldKey];
+      await storage.removeItem(cacheStorageKey(oldKey));
+    }
   }
 
   await clipCacheIndexItem.setValue(index);

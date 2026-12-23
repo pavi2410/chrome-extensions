@@ -2,6 +2,8 @@ import { Readability } from '@mozilla/readability';
 import TurndownService from 'turndown';
 // @ts-expect-error no types for this package
 import { gfm } from 'turndown-plugin-gfm';
+import { fnv1a } from '../utils/hash';
+import { formatFrontMatter } from '../utils/frontmatter';
 import { settingsItem, normalizeSettings, type ClipSource } from '../utils/settings';
 
 let verbose = false;
@@ -263,29 +265,23 @@ async function clip(scope: 'page' | 'selection'): Promise<ClipResult> {
 
   if (settings.frontMatterEnabled && !(source === 'site-markdown' && hasFrontMatter(markdown))) {
     const f = settings.frontMatterFields;
-    const lines: string[] = ['---'];
-    if (f.title) lines.push(`title: "${pageTitle.replace(/"/g, '\\"')}"`);
-    if (f.url) lines.push(`url: "${window.location.href}"`);
-    if (f.date) lines.push(`date: "${new Date().toISOString().slice(0, 10)}"`);
-    if (f.description && description) lines.push(`description: "${description.replace(/"/g, '\\"')}"`);
-    if (f.author && author) lines.push(`author: "${author.replace(/"/g, '\\"')}"`);
-    lines.push('---');
-    markdown = lines.join('\n') + '\n\n' + markdown;
+    const fields: Record<string, string> = {};
+    if (f.title) fields.title = pageTitle;
+    if (f.url) fields.url = window.location.href;
+    if (f.date) fields.date = new Date().toISOString().slice(0, 10);
+    if (f.description && description) fields.description = description;
+    if (f.author && author) fields.author = author;
+    markdown = formatFrontMatter(fields) + '\n\n' + markdown;
   }
 
   log('clip() done', { frontMatter: settings.frontMatterEnabled, markdownLen: markdown.length, source, sourceUrl });
   return { markdown, title: pageTitle, source, sourceUrl };
 }
 
-// Fast FNV-1a hash of a page sample — used for cache invalidation, not security.
+// Fast FNV-1a hash of the page — used for cache invalidation, not security.
+// document.lastModified is left out: without a Last-Modified header it is the current time.
 function pageFingerprint(): string {
-  const html = document.body.innerHTML;
-  const sample = html.slice(0, 5000) + html.slice(-1000) + html.length + document.lastModified;
-  let h = 2166136261;
-  for (let i = 0; i < sample.length; i++) {
-    h = Math.imul(h ^ sample.charCodeAt(i), 16777619) >>> 0;
-  }
-  return h.toString(36);
+  return fnv1a(document.title + document.body.innerHTML);
 }
 
 export default defineContentScript({

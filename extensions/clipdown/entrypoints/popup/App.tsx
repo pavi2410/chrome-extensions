@@ -4,10 +4,18 @@ import { Tabs } from '@base-ui/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { readCacheEntry, writeCacheEntry, type CacheEntry } from '../../utils/cache';
-import type { ClipSource } from '../../utils/settings';
+import { normalizeSettings, settingsItem, type ClipSource } from '../../utils/settings';
+import { fnv1a } from '../../utils/hash';
+import { toFilename } from '../../utils/filename';
 import { parseFrontMatter } from '../../utils/frontmatter';
-import { encode } from 'gpt-tokenizer';
 import './style.css';
+
+// Loaded on demand because the vocabulary is over 2 MB
+async function countTokens(text: string): Promise<number> {
+  const tokenizer = await import('gpt-tokenizer');
+  // Count special tokens such as <|endoftext|> as plain text; by default they throw
+  return tokenizer.countTokens(text, { disallowedSpecial: new Set() });
+}
 
 type PreviewTab = 'raw' | 'rendered';
 
@@ -55,7 +63,12 @@ function App() {
 
       // Lightweight fingerprint — fast FNV-1a hash, no Readability/Turndown
       const fpResult = await browser.tabs.sendMessage(tab.id, { type: 'fingerprint' }) as { hash: string } | undefined;
-      const currentHash = fpResult?.hash ?? '';
+      // Settings that change the output are part of the hash, so changing them invalidates the cache
+      const { verboseLogging: _, ...outputSettings } = normalizeSettings(await settingsItem.getValue());
+      // The front matter date is part of the clip, so a dated clip is only reusable on the same day
+      const hasDate = outputSettings.frontMatterEnabled && outputSettings.frontMatterFields.date;
+      const outputKey = JSON.stringify(outputSettings) + (hasDate ? new Date().toISOString().slice(0, 10) : '');
+      const currentHash = fpResult?.hash ? `${fpResult.hash}:${fnv1a(outputKey)}` : '';
 
       if (!force && currentHash) {
         const entry = await readCacheEntry(cacheKey);
@@ -64,7 +77,7 @@ function App() {
           setTitle(entry.title);
           setSource(entry.source);
           setSourceUrl(entry.sourceUrl ?? null);
-          setTokenCount(entry.tokenCount ?? encode(entry.markdown).length);
+          setTokenCount(entry.tokenCount ?? await countTokens(entry.markdown));
           setFromCache(true);
           setElapsedMs(Math.round(performance.now() - t0));
           return;
@@ -82,7 +95,7 @@ function App() {
       if (!result) throw new Error('Content script not ready — reload the page and try again');
       if (result.error) throw new Error(result.error);
 
-      const tokens = encode(result.markdown).length;
+      const tokens = await countTokens(result.markdown);
 
       if (currentHash) {
         const entry: CacheEntry = {
@@ -95,7 +108,8 @@ function App() {
           hash: currentHash,
           ts: Date.now(),
         };
-        await writeCacheEntry(cacheKey, entry);
+        // A full storage quota should not fail the clip itself
+        await writeCacheEntry(cacheKey, entry).catch((e: unknown) => console.warn('[Clipdown] Cache write failed:', e));
       }
 
       setMarkdown(result.markdown);
@@ -125,8 +139,7 @@ function App() {
   async function downloadFile() {
     const blob = new Blob([markdown], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
-    const safe = title.replace(/[^a-zA-Z0-9_\- ]/g, '').trim() || 'clip';
-    await browser.downloads.download({ url, filename: `${safe}.md`, saveAs: false });
+    await browser.downloads.download({ url, filename: `${toFilename(title)}.md`, saveAs: false });
     URL.revokeObjectURL(url);
   }
 

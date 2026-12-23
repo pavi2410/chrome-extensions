@@ -7,11 +7,11 @@ A browser extension that clips any webpage as clean Markdown — with one click,
 - **Smart clipping** — auto-detects article content via Mozilla Readability, falls back to full page
 - **Site-authored Markdown preference** — can reuse advertised or sidecar `.md` sources before DOM extraction
 - **Two clip modes** — Page (auto-detect) · Selection (via context menu)
-- **Three trigger points** — toolbar popup · right-click context menu · `Cmd+Shift+M` / `Ctrl+Shift+M`
+- **Three trigger points** — toolbar popup · right-click context menu · `Alt+Shift+M`
 - **Popup preview** — rendered Markdown and raw text tabs, side by side
 - **Copy & Download** — copy to clipboard or download as a named `.md` file
 - **YAML front matter** — optionally prepends title, URL, date, description, author
-- **LLM token count** — shows estimated token count (GPT-4 cl100k_base) in the popup for quick context budgeting
+- **LLM token count** — shows estimated token count (o200k_base, used by GPT-4o and later) in the popup for quick context budgeting
 - **AI-ready output** — paste clean, token-efficient Markdown directly into ChatGPT, Claude, Gemini, or any LLM chat as page context
 - **Verbose logging** — toggle detailed console output in settings for debugging
 - **Fully configurable** — settings page for front matter fields and preferences
@@ -47,7 +47,7 @@ bun run zip            # Package for upload
 |---|---|
 | Clip current page | Click the toolbar icon |
 | Clip selected text | Highlight text → right-click → **Clip Selection as Markdown** |
-| Clip via shortcut | `Cmd+Shift+M` (Mac) · `Ctrl+Shift+M` (Windows/Linux) |
+| Clip via shortcut | `Alt+Shift+M` (`⌥⇧M` on Mac) |
 | Prefer site Markdown | Enabled by default; configurable in Settings |
 | Copy markdown | Click **Copy** in the popup |
 | Download as file | Click **Download .md** in the popup |

@@ -9,7 +9,7 @@ export async function compressString(text: string): Promise<string> {
   const compressed = await new Response(stream).arrayBuffer();
   const bytes = new Uint8Array(compressed);
   let binary = '';
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
 }
 
