@@ -61,7 +61,7 @@
   backdrop-filter: blur(4px);
 }
 #caliper-ruler-v {
-  top: 0; left: 0;
+  top: 20px; left: 0;
   backdrop-filter: blur(4px);
 }
 
@@ -129,6 +129,10 @@
 .caliper-guide-h .caliper-guide-label { top: 4px; left: 8px; }
 .caliper-guide-v .caliper-guide-label { left: 4px; top: 8px; }
 
+/* Keep labels and toasts clear of the 20px rulers */
+.caliper-ruler.caliper-visible ~ #caliper-guides-layer .caliper-guide-h .caliper-guide-label { left: 28px; }
+.caliper-ruler.caliper-visible ~ #caliper-guides-layer .caliper-guide-v .caliper-guide-label { top: 28px; }
+
 .caliper-guide-input {
   min-width: 140px;
   padding: 1px 4px;
@@ -153,6 +157,12 @@
 #caliper-measure-layer.caliper-measure-active {
   pointer-events: auto;
   cursor: crosshair;
+}
+
+#caliper-measure-box,
+#caliper-measure-margin,
+#caliper-measure-padding {
+  box-sizing: border-box;
 }
 
 #caliper-measure-box {
@@ -291,3 +301,4 @@
   transition: top 0.25s ease;
 }
 #caliper-toast.caliper-toast-show { top: 16px; }
+.caliper-ruler.caliper-visible ~ #caliper-toast.caliper-toast-show { top: 28px; }

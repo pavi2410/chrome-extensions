@@ -26,6 +26,27 @@ function getBreakpoint(w: number): string {
   return BREAKPOINTS.find(([, min]) => w >= min)?.[0] ?? 'xs';
 }
 
+const RULER_SIZE = 20;
+
+function tickLength(position: number): number {
+  if (position % 100 === 0) return 12;
+  return position % 50 === 0 ? 8 : 4;
+}
+
+function prepareRuler(canvas: HTMLCanvasElement, width: number, height: number, dpr: number): CanvasRenderingContext2D {
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = 'rgba(13,13,18,0.85)';
+  ctx.fillRect(0, 0, width, height);
+  ctx.font = '9px monospace';
+  ctx.textBaseline = 'top';
+  return ctx;
+}
+
 const hostname = location.hostname;
 
 const DEFAULT_STATE: CaliperState = {
@@ -94,6 +115,7 @@ export default function App() {
 
   // ── Cursor ─────────────────────────────────────────────
   const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
+  const lastCursor = useRef<{ x: number; y: number } | null>(null);
 
   // ── Toast ──────────────────────────────────────────────
   const [toastMsg, setToastMsg] = useState('');
@@ -309,15 +331,11 @@ export default function App() {
 
   // ── Mouse move (cursor coords + measure) ───────────────
   useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      setCursorPos({ x: e.clientX, y: e.clientY });
-
-      if (!measureActive) return;
-
+    const measureAt = (x: number, y: number) => {
       // elementFromPoint trick — temporarily disable pointer events on our layer
       const layer = measureLayerRef.current;
       if (layer) layer.style.pointerEvents = 'none';
-      const target = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+      const target = document.elementFromPoint(x, y) as HTMLElement | null;
       if (layer) layer.style.pointerEvents = '';
 
       if (!target || isCaliperElement(target)) {
@@ -349,8 +367,8 @@ export default function App() {
           left: parseFloat(cs.paddingLeft) || 0,
         },
         tag: `<${tag}${id}${cls}>`,
-        mouseX: e.clientX,
-        mouseY: e.clientY,
+        mouseX: x,
+        mouseY: y,
       });
 
       // Distance to locked element
@@ -372,8 +390,23 @@ export default function App() {
       }
     };
 
+    const onMove = (e: MouseEvent) => {
+      const pos = { x: e.clientX, y: e.clientY };
+      lastCursor.current = pos;
+      setCursorPos(pos);
+      if (measureActive) measureAt(pos.x, pos.y);
+    };
+    // Scrolling moves elements under a still cursor
+    const onScroll = () => {
+      if (measureActive && lastCursor.current) measureAt(lastCursor.current.x, lastCursor.current.y);
+    };
+
     document.addEventListener('mousemove', onMove);
-    return () => document.removeEventListener('mousemove', onMove);
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('scroll', onScroll, { capture: true });
+    };
   }, [measureActive, lockedElement]);
 
   // ── Measure click (lock/unlock) ────────────────────────
@@ -422,49 +455,29 @@ export default function App() {
     const vCanvas = rulerVRef.current;
     if (!hCanvas || !vCanvas) return;
 
-    hCanvas.width = vw * dpr;
-    hCanvas.height = 20 * dpr;
-    hCanvas.style.width = `${vw}px`;
-    hCanvas.style.height = '20px';
-    const hCtx = hCanvas.getContext('2d')!;
-    hCtx.scale(dpr, dpr);
-    hCtx.clearRect(0, 0, vw, 20);
-    hCtx.fillStyle = 'rgba(13,13,18,0.85)';
-    hCtx.fillRect(0, 0, vw, 20);
-    hCtx.fillStyle = '#888';
-    hCtx.strokeStyle = '#555';
-    hCtx.font = '9px monospace';
-    hCtx.textBaseline = 'top';
+    const hCtx = prepareRuler(hCanvas, vw, RULER_SIZE, dpr);
     for (let x = 0; x <= vw; x += 10) {
-      const h = x % 100 === 0 ? 12 : x % 50 === 0 ? 8 : 4;
-      hCtx.beginPath();
-      hCtx.moveTo(x, 20);
-      hCtx.lineTo(x, 20 - h);
-      hCtx.stroke();
-      if (x % 100 === 0 && x > 0) hCtx.fillText(String(x), x + 2, 2);
+      if (x < RULER_SIZE) continue; // Corner shared with the vertical ruler
+      const h = tickLength(x);
+      hCtx.fillStyle = '#555';
+      hCtx.fillRect(x, RULER_SIZE - h, 1, h);
+      if (x % 100 === 0) {
+        hCtx.fillStyle = '#888';
+        hCtx.fillText(String(x), x + 3, 2);
+      }
     }
 
-    vCanvas.width = 20 * dpr;
-    vCanvas.height = vh * dpr;
-    vCanvas.style.width = '20px';
-    vCanvas.style.height = `${vh}px`;
-    const vCtx = vCanvas.getContext('2d')!;
-    vCtx.scale(dpr, dpr);
-    vCtx.clearRect(0, 0, 20, vh);
-    vCtx.fillStyle = 'rgba(13,13,18,0.85)';
-    vCtx.fillRect(0, 0, 20, vh);
-    vCtx.fillStyle = '#888';
-    vCtx.strokeStyle = '#555';
-    vCtx.font = '9px monospace';
-    for (let y = 0; y <= vh; y += 10) {
-      const w = y % 100 === 0 ? 12 : y % 50 === 0 ? 8 : 4;
-      vCtx.beginPath();
-      vCtx.moveTo(20, y);
-      vCtx.lineTo(20 - w, y);
-      vCtx.stroke();
-      if (y % 100 === 0 && y > 0) {
+    // The vertical ruler starts below the horizontal one, so shift drawing to viewport coordinates
+    const vCtx = prepareRuler(vCanvas, RULER_SIZE, Math.max(vh - RULER_SIZE, 0), dpr);
+    vCtx.translate(0, -RULER_SIZE);
+    for (let y = RULER_SIZE; y <= vh; y += 10) {
+      const w = tickLength(y);
+      vCtx.fillStyle = '#555';
+      vCtx.fillRect(RULER_SIZE - w, y, w, 1);
+      if (y % 100 === 0) {
+        vCtx.fillStyle = '#888';
         vCtx.save();
-        vCtx.translate(2, y + 2);
+        vCtx.translate(2, y - 2);
         vCtx.rotate(-Math.PI / 2);
         vCtx.fillText(String(y), 0, 0);
         vCtx.restore();
@@ -728,7 +741,13 @@ export default function App() {
         <div
           id="caliper-cursor-coords"
           className="caliper-visible"
-          style={{ left: cursorPos.x + 16, top: cursorPos.y - 24 }}
+          style={{
+            // Flip to the other side of the cursor near the right and top edges
+            ...(cursorPos.x + 100 > viewport.w
+              ? { right: viewport.w - cursorPos.x + 16 }
+              : { left: cursorPos.x + 16 }),
+            top: cursorPos.y < 24 ? cursorPos.y + 16 : cursorPos.y - 24,
+          }}
         >
           {cursorPos.x}, {cursorPos.y}
         </div>
