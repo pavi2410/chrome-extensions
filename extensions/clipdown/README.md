@@ -11,7 +11,7 @@ A browser extension that clips any webpage as clean Markdown — with one click,
 - **Popup preview** — rendered Markdown and raw text tabs, side by side
 - **Copy & Download** — copy to clipboard or download as a named `.md` file
 - **YAML front matter** — optionally prepends title, URL, date, description, author
-- **LLM token count** — shows estimated token count (o200k_base, used by GPT-4o and later) in the popup for quick context budgeting
+- **LLM token count** — shows an approximate token count in the popup for quick context budgeting
 - **AI-ready output** — paste clean, token-efficient Markdown directly into ChatGPT, Claude, Gemini, or any LLM chat as page context
 - **Verbose logging** — toggle detailed console output in settings for debugging
 - **Fully configurable** — settings page for front matter fields and preferences
@@ -72,7 +72,7 @@ If none of those produce usable Markdown, Clipdown falls back to the existing ex
 - [Mozilla Readability](https://github.com/mozilla/readability) — article extraction
 - [Turndown](https://github.com/mixmark-io/turndown) + [turndown-plugin-gfm](https://github.com/mixmark-io/turndown-plugin-gfm) — HTML → Markdown
 - [react-markdown](https://github.com/remarkjs/react-markdown) — Markdown preview
-- [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) — LLM token counting
+- [tokenx](https://github.com/johannschopplich/tokenx) — LLM token estimation
 
 ## License
 

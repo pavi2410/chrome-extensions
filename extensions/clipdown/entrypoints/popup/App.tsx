@@ -8,14 +8,8 @@ import { normalizeSettings, settingsItem, type ClipSource } from '../../utils/se
 import { fnv1a } from '../../utils/hash';
 import { toFilename } from '../../utils/filename';
 import { parseFrontMatter } from '../../utils/frontmatter';
+import { estimateTokenCount } from 'tokenx';
 import './style.css';
-
-// Loaded on demand because the vocabulary is over 2 MB
-async function countTokens(text: string): Promise<number> {
-  const tokenizer = await import('gpt-tokenizer');
-  // Count special tokens such as <|endoftext|> as plain text; by default they throw
-  return tokenizer.countTokens(text, { disallowedSpecial: new Set() });
-}
 
 type PreviewTab = 'raw' | 'rendered';
 
@@ -77,7 +71,7 @@ function App() {
           setTitle(entry.title);
           setSource(entry.source);
           setSourceUrl(entry.sourceUrl ?? null);
-          setTokenCount(entry.tokenCount ?? await countTokens(entry.markdown));
+          setTokenCount(entry.tokenCount ?? estimateTokenCount(entry.markdown));
           setFromCache(true);
           setElapsedMs(Math.round(performance.now() - t0));
           return;
@@ -95,7 +89,7 @@ function App() {
       if (!result) throw new Error('Content script not ready — reload the page and try again');
       if (result.error) throw new Error(result.error);
 
-      const tokens = await countTokens(result.markdown);
+      const tokens = estimateTokenCount(result.markdown);
 
       if (currentHash) {
         const entry: CacheEntry = {
