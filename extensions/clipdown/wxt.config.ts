@@ -1,12 +1,14 @@
 import { defineConfig } from 'wxt';
+import preact from '@preact/preset-vite';
 import tailwindcss from '@tailwindcss/vite';
 
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   vite: () => ({
-    plugins: [tailwindcss()],
+    // preact() also aliases react and react-dom to preact/compat
+    plugins: [preact(), tailwindcss()],
   }),
-  modules: ['@wxt-dev/module-react', '@wxt-dev/auto-icons'],
+  modules: ['@wxt-dev/auto-icons'],
   autoIcons: {
     baseIconPath: 'assets/icon.svg',
   },

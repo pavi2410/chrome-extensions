@@ -20,8 +20,7 @@
     "@tabler/icons-react": "^3.61.0",
     "@tailwindcss/vite": "^4.3.5",
     "gpt-tokenizer": "^4.1.2",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "preact": "^11.3.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "tailwindcss": "^4.3.5",
@@ -29,12 +28,12 @@
     "turndown-plugin-gfm": "^1.0.2"
   },
   "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
     "@types/mozilla__readability": "^0.4.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/turndown": "^5.0.6",
     "@wxt-dev/auto-icons": "^2.0.0",
-    "@wxt-dev/module-react": "^1.2.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "web-ext": "^10.10.0",

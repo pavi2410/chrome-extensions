@@ -26,7 +26,7 @@ async function ensureContentScript(tabId: number): Promise<boolean> {
   if (await isContentScriptInjected(tabId)) return true;
   if (!(await injectContentScript(tabId))) return false;
 
-  // The message listener is only registered once the React tree has mounted
+  // The message listener is only registered once the overlay has mounted
   for (let attempt = 0; attempt < 40; attempt++) {
     if (await isContentScriptInjected(tabId)) return true;
     await new Promise(r => setTimeout(r, 50));

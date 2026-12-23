@@ -6,7 +6,7 @@
 
 Caliper is a Chrome extension for designers and frontend developers that overlays layout tools directly on any webpage. It gives you a fast way to inspect spacing, rhythm, grid structure, and viewport behavior without opening DevTools panels or switching back to design files.
 
-Built with WXT and React, Caliper runs as a browser extension with a popup control panel and a content-script overlay mounted in an isolated Shadow DOM.
+Built with WXT and Preact, Caliper runs as a browser extension with a popup control panel and a content-script overlay mounted in an isolated Shadow DOM.
 
 ## Features
 
@@ -26,7 +26,7 @@ Built with WXT and React, Caliper runs as a browser extension with a popup contr
 ## Tech Stack
 
 - WXT
-- React
+- Preact (through its React compatibility layer)
 - TypeScript
 - Bun
 - Chrome Extension Manifest V3
@@ -143,7 +143,7 @@ Guides are stored in `chrome.storage.local` and keyed by hostname, so each domai
 ## Notes
 
 - The overlay uses a Shadow DOM root so host page styles do not leak into Caliper.
-- The content overlay is built in React, mounted through WXT's content-script UI helpers.
+- The content overlay is built in Preact, mounted through WXT's content-script UI helpers.
 - The popup and content script communicate through typed message contracts in [lib/types.ts](./lib/types.ts) and [lib/messages.ts](./lib/messages.ts).
 
 ## Scripts

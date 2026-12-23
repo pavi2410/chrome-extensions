@@ -1,7 +1,12 @@
 import { defineConfig } from 'wxt';
+import preact from '@preact/preset-vite';
 
 export default defineConfig({
-  modules: ['@wxt-dev/module-react', '@wxt-dev/auto-icons'],
+  vite: () => ({
+    // Also aliases react and react-dom to preact/compat
+    plugins: [preact()],
+  }),
+  modules: ['@wxt-dev/auto-icons'],
   autoIcons: {
     baseIconPath: 'assets/icon.svg',
   },

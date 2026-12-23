@@ -75,6 +75,7 @@ export default function App() {
   const nextGuideId = useRef(1);
   const [renamingGuideId, setRenamingGuideId] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
+  const renameCancelled = useRef(false);
 
   // ── Measure ────────────────────────────────────────────
   const [lockedElement, setLockedElement] = useState<HTMLElement | null>(null);
@@ -510,6 +511,7 @@ export default function App() {
     e.preventDefault();
     e.stopPropagation();
     const currentGuide = guidesRef.current.find((guide) => guide.id === guideId);
+    renameCancelled.current = false;
     setRenamingGuideId(guideId);
     setRenameDraft(currentGuide?.name ?? '');
   }, []);
@@ -522,6 +524,8 @@ export default function App() {
   }, [renameDraft]);
 
   const cancelGuideRename = useCallback(() => {
+    // Removing the focused input fires blur, which would otherwise commit the draft
+    renameCancelled.current = true;
     setRenamingGuideId(null);
     setRenameDraft('');
   }, []);
@@ -615,7 +619,9 @@ export default function App() {
                   autoFocus
                   className="caliper-guide-input"
                   value={renameDraft}
-                  onBlur={() => commitGuideRename(g.id)}
+                  onBlur={() => {
+                    if (!renameCancelled.current) commitGuideRename(g.id);
+                  }}
                   onChange={(e) => setRenameDraft(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   onContextMenu={(e) => e.stopPropagation()}
