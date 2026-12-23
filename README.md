@@ -7,7 +7,7 @@
 
 ## Development
 
-Install Bun and Node.js, then run these commands from the repository root.
+Install Bun and Node.js 22.12 or later, then run these commands from the repository root.
 
 ```sh
 bun install --frozen-lockfile
